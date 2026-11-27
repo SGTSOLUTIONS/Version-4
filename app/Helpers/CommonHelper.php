@@ -9,10 +9,11 @@ class CommonHelper
         $destinationPath = public_path($path);
 
         if (!file_exists($destinationPath)) {
-            mkdir($destinationPath, 0777, true);
+            mkdir($destinationPath, 0775, true);
         }
 
-        $imageName = time() . '_' . uniqid() . '.' . $image->getClientOriginalExtension();
+        $imageName = time() . '_' . uniqid() . '.' .
+            $image->getClientOriginalExtension();
 
         $image->move($destinationPath, $imageName);
 
@@ -21,10 +22,16 @@ class CommonHelper
 
     public static function deleteProfileImage($path)
     {
-        if ($path && file_exists(public_path($path))) {
-            unlink(public_path($path));
-            return true;
+        if (!$path) {
+            return false;
         }
+
+        $fullPath = public_path($path);
+
+        if (file_exists($fullPath)) {
+            return unlink($fullPath);
+        }
+
         return false;
     }
 }

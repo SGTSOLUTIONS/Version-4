@@ -350,169 +350,298 @@ class WardController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Ward $ward)
-    {
-        try {
-            $user = Auth::user();
 
-            if ($user->role == 'commissioner') {
-                $zone = Zone::find($ward->zone_id);
-                if (!$zone || $zone->corp_id != $user->corporation_id) {
-                    return response()->json([
-                        'status' => false,
-                        'message' => 'Unauthorized to update this ward'
-                    ], 403);
-                }
+public function update(Request $request, Ward $ward)
+{
+    try {
 
-                $newZone = Zone::find($request->zone_id);
-                if (!$newZone || $newZone->corp_id != $user->corporation_id) {
-                    return response()->json([
-                        'status' => false,
-                        'message' => 'You can only update wards in your corporation\'s zones'
-                    ], 403);
-                }
-            }
+        $user = Auth::user();
 
-            $validator = Validator::make($request->all(), [
-                'corp_id' => 'required|exists:corporations,id',
-                'zone_id' => 'required|exists:zones,id',
-                'ward_no' => [
-                    'required',
-                    'string',
-                    'max:255',
-                    Rule::unique('wards', 'ward_no')
-                        ->ignore($ward->id)
-                        ->whereNull('deleted_at'),
-                ],
-                'drone_image' => 'nullable|image|mimes:jpeg,png,jpg,gif',
-                'extent_left' => 'nullable',
-                'extent_right' => 'nullable',
-                'extent_top' => 'nullable',
-                'extent_bottom' => 'nullable',
-                'boundary_file' => 'nullable|file|mimes:json,geojson|max:5120',
-                'zone' => 'nullable|string|max:255',
-                'status' => 'required|in:active,inactive',
-                'contact_person' => 'nullable|string|max:255',
-                'designation' => 'nullable|string|max:255',
-                'phone' => 'nullable|string|max:20',
-                'email' => 'nullable|email|max:255',
-                'address' => 'nullable|string',
-            ]);
+        // ==========================================
+        // 1. COMMISSIONER AUTHORIZATION
+        // ==========================================
 
-            if ($validator->fails()) {
+        if ($user->role == 'commissioner') {
+
+            $zone = Zone::find($ward->zone_id);
+
+            if (!$zone || $zone->corp_id != $user->corporation_id) {
                 return response()->json([
                     'status' => false,
-                    'errors' => $validator->errors(),
-                ], 422);
+                    'message' => 'Unauthorized to update this ward'
+                ], 403);
             }
 
-            // Start transaction
-            DB::beginTransaction();
+            $newZone = Zone::find($request->zone_id);
 
-            try {
-                // Verify zone belongs to selected corporation
-                $zone = Zone::where('id', $request->zone_id)
-                    ->where('corp_id', $request->corp_id)
-                    ->first();
-
-                if (!$zone) {
-                    throw new \Exception('Selected zone does not belong to the chosen corporation');
-                }
-
-                // Handle drone image upload
-                if ($request->hasFile('drone_image')) {
-                    if ($ward->drone_image && !str_starts_with($ward->drone_image, 'http')) {
-                        Storage::disk('public')->delete($ward->drone_image);
-                    }
-
-                    $ward->drone_image = CommonHelper::uploadProfileImage(
-                        $request->file('drone_image'),
-                        'wards/drone-images'
-                    );
-                }
-
-                // Handle GeoJSON boundary file upload
-                if ($request->hasFile('boundary_file')) {
-                    $geojsonData = json_decode(
-                        file_get_contents($request->file('boundary_file')->getRealPath()),
-                        true
-                    );
-
-                    if (isset($geojsonData['features'][0]['geometry']['coordinates'])) {
-                        $ward->boundary = json_encode([
-                            'coordinates' => $geojsonData['features'][0]['geometry']['coordinates']
-                        ]);
-                    } else {
-                        throw new \Exception('Invalid GeoJSON format.');
-                    }
-                }
-
-                // Update ward details
-                $ward->zone_id = $request->zone_id;
-                $ward->ward_no = $request->ward_no;
-                $ward->extent_left = $request->extent_left;
-                $ward->extent_right = $request->extent_right;
-                $ward->extent_top = $request->extent_top;
-                $ward->extent_bottom = $request->extent_bottom;
-                $ward->zone_name     = $request->zone;
-                $ward->status = $request->status;
-                $ward->contact_person = $request->contact_person;
-                $ward->designation = $request->designation;
-                $ward->phone = $request->phone;
-                $ward->email = $request->email;
-                $ward->address = $request->address;
-
-                $ward->save();
-
-                // Create/update ward tables
-                $createTable = $this->wardService->createWardTables($ward->id);
-                if ($createTable) {
-                    $polygonTable = $createTable['polygon'];
-                    $pointTable = $createTable['point'];
-                    $lineTable = $createTable['line'];
-                    if ($request->hasFile('polygon_file')) {
-                        $result = $this->wardService->createPolygonUpdate(
-                            $polygonTable,
-                            $pointTable,
-                            $request->file('polygon_file')
-                        );
-                    }
-                    if ($request->hasFile('road_file')) {
-                        $result = $this->wardService->storeSingleLine(
-                            $lineTable,
-                            $request->file('road_file')
-                        );
-                    }
-                }
-
-                // Commit transaction
-                DB::commit();
-
-                return response()->json([
-                    'status' => true,
-                    'message' => 'Ward updated successfully',
-                    'data' => $ward->load(['zone.corporation', 'zone'])
-                ]);
-            } catch (\Throwable $e) {
-                try {
-                    if (DB::transactionLevel() > 0) {
-                        DB::rollBack();
-                    }
-                } catch (\Throwable $rollbackError) {
-                }
-
+            if (!$newZone || $newZone->corp_id != $user->corporation_id) {
                 return response()->json([
                     'status' => false,
-                    'message' => $e->getMessage(),
-                ], 500);
+                    'message' => 'You can only update wards in your corporation zones'
+                ], 403);
             }
-        } catch (\Exception $e) {
+        }
+
+        // ==========================================
+        // 2. VALIDATION
+        // ==========================================
+
+        $validator = Validator::make($request->all(), [
+
+            'corp_id' => 'required|exists:corporations,id',
+
+            'zone_id' => 'required|exists:zones,id',
+
+            'ward_no' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('wards', 'ward_no')
+                    ->ignore($ward->id)
+                    ->whereNull('deleted_at'),
+            ],
+
+            'drone_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:10240',
+
+            'extent_left' => 'nullable',
+            'extent_right' => 'nullable',
+            'extent_top' => 'nullable',
+            'extent_bottom' => 'nullable',
+
+            'boundary_file' => 'nullable|file|mimes:json,geojson|max:5120',
+
+            'polygon_file' => 'nullable|file',
+            'road_file' => 'nullable|file',
+
+            'zone' => 'nullable|string|max:255',
+
+            'status' => 'required|in:active,inactive',
+
+            'contact_person' => 'nullable|string|max:255',
+            'designation' => 'nullable|string|max:255',
+            'phone' => 'nullable|string|max:20',
+            'email' => 'nullable|email|max:255',
+            'address' => 'nullable|string',
+
+        ]);
+
+        if ($validator->fails()) {
+
             return response()->json([
                 'status' => false,
-                'message' => $e->getMessage()
-            ], 500);
+                'errors' => $validator->errors(),
+            ], 422);
+
         }
+
+        // ==========================================
+        // 3. VERIFY CORPORATION AND ZONE
+        // ==========================================
+
+        $zone = Zone::where('id', $request->zone_id)
+            ->where('corp_id', $request->corp_id)
+            ->first();
+
+        if (!$zone) {
+
+            return response()->json([
+                'status' => false,
+                'message' => 'Selected zone does not belong to the chosen corporation'
+            ], 422);
+
+        }
+
+        // ==========================================
+        // 4. KEEP OLD IMAGE PATH
+        // ==========================================
+
+        $oldDroneImage = $ward->drone_image;
+
+        $newDroneImage = null;
+
+        // ==========================================
+        // 5. DATABASE TRANSACTION
+        // ==========================================
+
+        DB::beginTransaction();
+
+        try {
+
+            // ======================================
+            // 6. DRONE IMAGE REPLACEMENT
+            // ======================================
+
+            if ($request->hasFile('drone_image')) {
+
+                // Upload new image first
+                $newDroneImage = CommonHelper::uploadProfileImage(
+                    $request->file('drone_image'),
+                    'wards/drone-images'
+                );
+
+                // Update database image path
+                $ward->drone_image = $newDroneImage;
+
+            }
+
+            // ======================================
+            // 7. GEOJSON BOUNDARY FILE
+            // ======================================
+
+            if ($request->hasFile('boundary_file')) {
+
+                $geojsonData = json_decode(
+                    file_get_contents(
+                        $request->file('boundary_file')->getRealPath()
+                    ),
+                    true
+                );
+
+                if (
+                    !isset($geojsonData['features'][0]['geometry']['coordinates'])
+                ) {
+
+                    throw new \Exception('Invalid GeoJSON format.');
+
+                }
+
+                $ward->boundary = json_encode([
+                    'coordinates' => $geojsonData['features'][0]['geometry']['coordinates']
+                ]);
+
+            }
+
+            // ======================================
+            // 8. UPDATE WARD DETAILS
+            // ======================================
+
+            $ward->zone_id = $request->zone_id;
+
+            $ward->ward_no = $request->ward_no;
+
+            $ward->extent_left = $request->extent_left;
+            $ward->extent_right = $request->extent_right;
+            $ward->extent_top = $request->extent_top;
+            $ward->extent_bottom = $request->extent_bottom;
+
+            $ward->zone_name = $request->zone;
+
+            $ward->status = $request->status;
+
+            $ward->contact_person = $request->contact_person;
+            $ward->designation = $request->designation;
+
+            $ward->phone = $request->phone;
+            $ward->email = $request->email;
+
+            $ward->address = $request->address;
+
+            $ward->save();
+
+            // ======================================
+            // 9. CREATE / UPDATE WARD TABLES
+            // ======================================
+
+            $createTable = $this->wardService->createWardTables($ward->id);
+
+            if ($createTable) {
+
+                $polygonTable = $createTable['polygon'];
+                $pointTable = $createTable['point'];
+                $lineTable = $createTable['line'];
+
+                // Polygon upload
+                if ($request->hasFile('polygon_file')) {
+
+                    $this->wardService->createPolygonUpdate(
+                        $polygonTable,
+                        $pointTable,
+                        $request->file('polygon_file')
+                    );
+
+                }
+
+                // Road upload
+                if ($request->hasFile('road_file')) {
+
+                    $this->wardService->storeSingleLine(
+                        $lineTable,
+                        $request->file('road_file')
+                    );
+
+                }
+
+            }
+
+            // ======================================
+            // 10. COMMIT DATABASE
+            // ======================================
+
+            DB::commit();
+
+            // ======================================
+            // 11. DELETE OLD DRONE IMAGE
+            // ======================================
+
+            if (
+                $newDroneImage &&
+                $oldDroneImage &&
+                $oldDroneImage !== $newDroneImage &&
+                !str_starts_with($oldDroneImage, 'http')
+            ) {
+
+                Storage::disk('public')->delete($oldDroneImage);
+
+            }
+
+            // ======================================
+            // 12. SUCCESS RESPONSE
+            // ======================================
+
+            return response()->json([
+
+                'status' => true,
+
+                'message' => 'Ward updated successfully',
+
+                'data' => $ward->load([
+                    'zone.corporation',
+                    'zone'
+                ])
+
+            ]);
+
+        } catch (\Throwable $e) {
+
+            // Rollback transaction
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+
+            // Delete newly uploaded image if update fails
+            if ($newDroneImage) {
+
+                Storage::disk('public')->delete($newDroneImage);
+
+            }
+
+            throw $e;
+
+        }
+
+    } catch (\Throwable $e) {
+
+        return response()->json([
+
+            'status' => false,
+
+            'message' => $e->getMessage(),
+
+        ], 500);
+
     }
+}
+
 
     /**
      * Remove the specified resource from storage.
