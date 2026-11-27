@@ -401,7 +401,7 @@ public function update(Request $request, Ward $ward)
                     ->whereNull('deleted_at'),
             ],
 
-            'drone_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:10240',
+            'drone_image' => 'nullable|image|mimes:jpeg,png,jpg,gif',
 
             'extent_left' => 'nullable',
             'extent_right' => 'nullable',
