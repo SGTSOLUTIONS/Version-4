@@ -131,17 +131,32 @@
                                         <div class="invalid-feedback" id="error-zone_name"></div>
                                     </div>
                                     <div class="col-md-12">
-                                        <label class="form-label">Drone Image</label>
+
+                                        <label class="form-label">
+                                            Drone Image
+                                        </label>
+
                                         <input type="file" name="drone_image" id="f_drone_image" class="form-control"
                                             accept="image/*">
-                                        <small class="text-muted">Upload drone image of the ward (optional)</small>
+
+                                        <small class="text-muted">
+                                            Upload a new image to replace the existing drone image.
+                                        </small>
+
                                         <div id="currentImage" style="display:none; margin-top:10px;">
+
                                             <img id="currentDroneImage" src="" alt="Current Image"
-                                                style="max-width:100px; max-height:100px;">
+                                                style="max-width:150px; max-height:150px;">
+
                                             <br>
-                                            <small>Current image</small>
+
+                                            <small>Current Drone Image</small>
+
                                         </div>
-                                        <div class="invalid-feedback" id="error-drone_image"></div>
+
+                                        <div class="invalid-feedback" id="error-drone_image">
+                                        </div>
+
                                     </div>
                                 </div>
                             </div>
@@ -315,139 +330,140 @@
 @endsection
 
 @push('styles')
-<style>
-    .card-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-        gap: 20px;
-        padding: 10px 0;
-    }
+    <style>
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+            padding: 10px 0;
+        }
 
-    .acard {
-        background: #fff;
-        border-radius: 12px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        transition: all 0.3s ease;
-        border: 1px solid #e9ecef;
-        /* FIX: removed `overflow: hidden;` — it was clipping the
-           "More" dropdown menu so it appeared to not open at all. */
-        position: relative;
-    }
+        .acard {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            border: 1px solid #e9ecef;
+            /* FIX: removed `overflow: hidden;` — it was clipping the
+               "More" dropdown menu so it appeared to not open at all. */
+            position: relative;
+        }
 
-    .acard:hover {
-        box-shadow: 0 4px 16px rgba(0,0,0,0.12);
-        transform: translateY(-2px);
-    }
+        .acard:hover {
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+            transform: translateY(-2px);
+        }
 
-    .acard-body {
-        padding: 20px;
-        /* If the card had rounded top corners from an image before,
-           round the body/image individually instead of relying on
-           the parent's overflow:hidden. */
-        border-radius: 12px;
-        overflow: visible;
-    }
+        .acard-body {
+            padding: 20px;
+            /* If the card had rounded top corners from an image before,
+               round the body/image individually instead of relying on
+               the parent's overflow:hidden. */
+            border-radius: 12px;
+            overflow: visible;
+        }
 
-    .acard-meta {
-        font-size: 0.8rem;
-        color: #6c757d;
-        margin-bottom: 8px;
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 5px;
-    }
+        .acard-meta {
+            font-size: 0.8rem;
+            color: #6c757d;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
 
-    .acard-meta .dot {
-        width: 4px;
-        height: 4px;
-        background: #6c757d;
-        border-radius: 50%;
-        display: inline-block;
-        margin: 0 5px;
-    }
+        .acard-meta .dot {
+            width: 4px;
+            height: 4px;
+            background: #6c757d;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 5px;
+        }
 
-    .acard-title {
-        font-size: 1.1rem;
-        font-weight: 600;
-        margin-bottom: 10px;
-        color: #1a1a2e;
-    }
+        .acard-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #1a1a2e;
+        }
 
-    .acard-desc {
-        color: #495057;
-        font-size: 0.9rem;
-        margin-bottom: 4px;
-    }
+        .acard-desc {
+            color: #495057;
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+        }
 
-    .acard-footer {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-top: 12px;
-        padding-top: 12px;
-        border-top: 1px solid #e9ecef;
-    }
+        .acard-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #e9ecef;
+        }
 
-    .acard-author {
-        font-size: 0.85rem;
-        color: #6c757d;
-    }
+        .acard-author {
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
 
-    .dropdown-item i {
-        width: 20px;
-    }
+        .dropdown-item i {
+            width: 20px;
+        }
 
-    .btn-group-actions {
-        display: flex;
-        gap: 8px;
-        margin-top: 10px;
-        flex-wrap: wrap;
-        position: relative;
-    }
+        .btn-group-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+            position: relative;
+        }
 
-    .btn-group-actions .btn {
-        flex: 1;
-        min-width: 60px;
-    }
+        .btn-group-actions .btn {
+            flex: 1;
+            min-width: 60px;
+        }
 
-    .btn-group-actions .dropdown {
-        flex: 1;
-        min-width: 80px;
-        position: static; /* lets the fixed-position dropdown escape any clipping ancestor */
-    }
+        .btn-group-actions .dropdown {
+            flex: 1;
+            min-width: 80px;
+            position: static;
+            /* lets the fixed-position dropdown escape any clipping ancestor */
+        }
 
-    .btn-group-actions .dropdown-toggle {
-        width: 100%;
-    }
+        .btn-group-actions .dropdown-toggle {
+            width: 100%;
+        }
 
-    /* Fix for dropdown menu positioning.
-       Menus are moved to <body> and positioned with JS (position: fixed),
-       so we give them a self-contained look here since they're no longer
-       inside Bootstrap's normal dropdown DOM structure. */
-    .dropdown-menu {
-        display: none;
-        min-width: 220px;
-        z-index: 3000;
-        background: #fff;
-        border: 1px solid rgba(0,0,0,0.15);
-        border-radius: 8px;
-        box-shadow: 0 6px 20px rgba(0,0,0,0.15);
-        padding: 6px 0;
-        margin: 0;
-        list-style: none;
-    }
+        /* Fix for dropdown menu positioning.
+           Menus are moved to <body> and positioned with JS (position: fixed),
+           so we give them a self-contained look here since they're no longer
+           inside Bootstrap's normal dropdown DOM structure. */
+        .dropdown-menu {
+            display: none;
+            min-width: 220px;
+            z-index: 3000;
+            background: #fff;
+            border: 1px solid rgba(0, 0, 0, 0.15);
+            border-radius: 8px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            padding: 6px 0;
+            margin: 0;
+            list-style: none;
+        }
 
-    .dropdown-menu.show {
-        display: block;
-    }
+        .dropdown-menu.show {
+            display: block;
+        }
 
-    /* Make sure the grid itself never clips a dropdown that
-       is positioned relative to a card near the grid edges */
-    .card-grid {
-        overflow: visible;
-    }
-</style>
+        /* Make sure the grid itself never clips a dropdown that
+           is positioned relative to a card near the grid edges */
+        .card-grid {
+            overflow: visible;
+        }
+    </style>
 @endpush
 
 @push('scripts')
@@ -655,21 +671,21 @@
                                     Ward ${escapeHtml(ward.ward_no)}
                                 </h3>
                                 ${ward.contact_person ? `
-                                    <p class="acard-desc small mb-1">
-                                        <i class="bi bi-person"></i> ${escapeHtml(ward.contact_person)}
-                                        ${ward.designation ? ` (${escapeHtml(ward.designation)})` : ''}
-                                    </p>
-                                ` : ''}
+                                        <p class="acard-desc small mb-1">
+                                            <i class="bi bi-person"></i> ${escapeHtml(ward.contact_person)}
+                                            ${ward.designation ? ` (${escapeHtml(ward.designation)})` : ''}
+                                        </p>
+                                    ` : ''}
                                 ${ward.phone ? `
-                                    <p class="acard-desc small mb-1">
-                                        <i class="bi bi-telephone"></i> ${escapeHtml(ward.phone)}
-                                    </p>
-                                ` : ''}
+                                        <p class="acard-desc small mb-1">
+                                            <i class="bi bi-telephone"></i> ${escapeHtml(ward.phone)}
+                                        </p>
+                                    ` : ''}
                                 ${ward.email ? `
-                                    <p class="acard-desc small mb-1">
-                                        <i class="bi bi-envelope"></i> ${escapeHtml(ward.email)}
-                                    </p>
-                                ` : ''}
+                                        <p class="acard-desc small mb-1">
+                                            <i class="bi bi-envelope"></i> ${escapeHtml(ward.email)}
+                                        </p>
+                                    ` : ''}
                                 <div class="acard-footer">
                                     <span class="acard-author">
                                         ${escapeHtml(ward.contact_person || 'No contact')}
@@ -679,26 +695,26 @@
                                     </span>
                                 </div>
                                 ${ward.road_names && ward.road_names.length ? `
-                                    <div class="mt-3">
-                                        <label class="form-label small fw-bold">Road Name</label>
-                                        <select class="form-select form-select-sm road-name-select" id="ward-${ward.id}"
-                                                data-ward="${ward.id}">
-                                            <option value="all">All Roads</option>
-                                            ${ward.road_names.map(road => `
+                                        <div class="mt-3">
+                                            <label class="form-label small fw-bold">Road Name</label>
+                                            <select class="form-select form-select-sm road-name-select" id="ward-${ward.id}"
+                                                    data-ward="${ward.id}">
+                                                <option value="all">All Roads</option>
+                                                ${ward.road_names.map(road => `
                                                 <option value="${escapeHtml(road)}">
                                                     ${escapeHtml(road)}
                                                 </option>
                                             `).join('')}
-                                        </select>
-                                    </div>
-                                ` : `
-                                    <div class="mt-3">
-                                        <label class="form-label small fw-bold">Road Name</label>
-                                        <select class="form-select form-select-sm" disabled>
-                                            <option>No Roads Found</option>
-                                        </select>
-                                    </div>
-                                `}
+                                            </select>
+                                        </div>
+                                    ` : `
+                                        <div class="mt-3">
+                                            <label class="form-label small fw-bold">Road Name</label>
+                                            <select class="form-select form-select-sm" disabled>
+                                                <option>No Roads Found</option>
+                                            </select>
+                                        </div>
+                                    `}
 
                                 <!-- Action Buttons -->
                                 <div class="btn-group-actions">
@@ -789,13 +805,13 @@
 </li>
 <li><hr class="dropdown-divider"></li>
                                             ${userRole === 'admin' ? `
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li>
-                                                    <a class="dropdown-item text-danger delete-btn" data-id="${ward.id}" data-name="${escapeHtml(ward.ward_no)}" href="#">
-                                                        <i class="bi bi-trash me-2"></i> Delete Ward
-                                                    </a>
-                                                </li>
-                                            ` : ''}
+                                                    <li><hr class="dropdown-divider"></li>
+                                                    <li>
+                                                        <a class="dropdown-item text-danger delete-btn" data-id="${ward.id}" data-name="${escapeHtml(ward.ward_no)}" href="#">
+                                                            <i class="bi bi-trash me-2"></i> Delete Ward
+                                                        </a>
+                                                    </li>
+                                                ` : ''}
                                         </ul>
                                     </div>
                                 </div>
@@ -1005,7 +1021,8 @@
                     $('#f_corp_id').prop('disabled', true);
                     let corpId = $('#f_corp_id').val();
                     if (corpId) {
-                        $('#f_zone_id').html('<option value="">Loading zones...</option>').prop('disabled', true);
+                        $('#f_zone_id').html('<option value="">Loading zones...</option>').prop('disabled',
+                            true);
                         let url = "{{ route('admin.zones.byCorporation') }}";
                         $.ajax({
                             url: url,
@@ -1024,14 +1041,17 @@
                                     });
                                     zoneSelect.prop('disabled', false);
                                 } else {
-                                    zoneSelect.html('<option value="">No zones available</option>');
+                                    zoneSelect.html(
+                                        '<option value="">No zones available</option>');
                                     zoneSelect.prop('disabled', true);
                                 }
                             }
                         });
                     }
-                @else                    $('#f_corp_id').prop('disabled', false);
-                    $('#f_zone_id').html('<option value="">First select Corporation</option>').prop('disabled', true);
+                @else
+                    $('#f_corp_id').prop('disabled', false);
+                    $('#f_zone_id').html('<option value="">First select Corporation</option>').prop(
+                        'disabled', true);
                 @endif
 
                 $('#wardModal').modal('show');
@@ -1266,8 +1286,8 @@
                                 <div class="col-12 text-center mb-3">
                                     ${imageUrl ? `<img src="${imageUrl}" alt="${escapeHtml(ward.ward_no)}" style="width: 150px; height: 150px; object-fit: cover; border-radius: 10px;">` :
                                         `<div style="width: 150px; height: 150px; background: #e9ecef; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;">
-                                            <i class="bi bi-building fs-1 text-muted"></i>
-                                        </div>`}
+                                                <i class="bi bi-building fs-1 text-muted"></i>
+                                            </div>`}
                                 </div>
                                 <div class="col-md-6"><strong>Corporation:</strong><br><p>${escapeHtml(corporationName)}</p></div>
                                 <div class="col-md-6"><strong>Zone:</strong><br><p>${escapeHtml(zoneName)}</p></div>
@@ -1297,7 +1317,7 @@
                 let id = $(this).data('id');
                 window.location.href = "/wards/" + id + "/export-all-polygons";
             });
- $(document).on('click', '.road-btn', function(e) {
+            $(document).on('click', '.road-btn', function(e) {
                 e.preventDefault();
                 e.stopPropagation();
                 let id = $(this).data('id');
@@ -1379,37 +1399,37 @@
                 window.location.href = "/wards/" + id + "/professional-tax-excel?road_name=" +
                     encodeURIComponent(roadname);
             });
-// Export Point Data (GeoJSON)
-$(document).on('click', '.export-point-data-btn', function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    let id = $(this).data('id');
-    window.location.href = "/wards/" + id + "/export-point-data";
-});
+            // Export Point Data (GeoJSON)
+            $(document).on('click', '.export-point-data-btn', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                let id = $(this).data('id');
+                window.location.href = "/wards/" + id + "/export-point-data";
+            });
 
-// Export Point Data (Excel)
-$(document).on('click', '.export-point-data-excel-btn', function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    let id = $(this).data('id');
-    window.location.href = "/wards/" + id + "/export-point-data-excel";
-});
+            // Export Point Data (Excel)
+            $(document).on('click', '.export-point-data-excel-btn', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                let id = $(this).data('id');
+                window.location.href = "/wards/" + id + "/export-point-data-excel";
+            });
 
-// Export Building Data (GeoJSON)
-$(document).on('click', '.export-building-data-btn', function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    let id = $(this).data('id');
-    window.location.href = "/wards/" + id + "/export-building-data";
-});
+            // Export Building Data (GeoJSON)
+            $(document).on('click', '.export-building-data-btn', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                let id = $(this).data('id');
+                window.location.href = "/wards/" + id + "/export-building-data";
+            });
 
-// Export Building Data (Excel)
-$(document).on('click', '.export-building-data-excel-btn', function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    let id = $(this).data('id');
-    window.location.href = "/wards/" + id + "/export-building-data-excel";
-});
+            // Export Building Data (Excel)
+            $(document).on('click', '.export-building-data-excel-btn', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                let id = $(this).data('id');
+                window.location.href = "/wards/" + id + "/export-building-data-excel";
+            });
             // Initial load
             loadWards(1);
         });
